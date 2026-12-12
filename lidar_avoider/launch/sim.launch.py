@@ -49,7 +49,7 @@ def generate_launch_description():
         package='robot_state_publisher',
         executable='robot_state_publisher',
         output='screen',
-        parameters=[{'robot_description': robot_description}])
+        parameters=[{'robot_description': robot_description, 'use_sim_time': True}])
 
     spawn = Node(
         package='ros_gz_sim',
@@ -67,9 +67,19 @@ def generate_launch_description():
     open_gui_after_spawn = RegisterEventHandler(
         OnProcessExit(target_action=spawn, on_exit=[gz_gui]))
 
+    bridge = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        output='screen',
+        parameters=[{
+            'config_file': os.path.join(pkg, 'config', 'gz_bridge.yaml'),
+            'use_sim_time': True,
+        }])
+
     return LaunchDescription(declare_args + [
         gazebo,
         robot_state_publisher,
         spawn,
         open_gui_after_spawn,
+        bridge,
     ])
