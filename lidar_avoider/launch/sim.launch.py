@@ -2,17 +2,48 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.substitutions import Command
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, \
+    RegisterEventHandler, Shutdown
+from launch.conditions import UnlessCondition
+from launch.event_handlers import OnProcessExit
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import Command, LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
     pkg = get_package_share_directory('lidar_avoider')
+    ros_gz_sim = get_package_share_directory('ros_gz_sim')
+
+    world = LaunchConfiguration('world')
+    headless = LaunchConfiguration('headless')
+    x = LaunchConfiguration('x')
+    y = LaunchConfiguration('y')
+    yaw = LaunchConfiguration('yaw')
+
+    declare_args = [
+        DeclareLaunchArgument(
+            'world', default_value=os.path.join(pkg, 'worlds', 'obstacle_world.sdf'),
+            description='Path file world SDF'),
+        DeclareLaunchArgument(
+            'headless', default_value='false',
+            description='true = jalankan Gazebo tanpa GUI (server saja)'),
+        DeclareLaunchArgument('x', default_value='0.0'),
+        DeclareLaunchArgument('y', default_value='0.0'),
+        DeclareLaunchArgument('yaw', default_value='0.0'),
+    ]
 
     robot_description = ParameterValue(
         Command(['xacro ', os.path.join(pkg, 'urdf', 'robot.urdf.xacro')]),
         value_type=str)
+
+    gz_args = PythonExpression(["'-r -v 3 -s ' + '", world, "'"])
+
+    gazebo = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(ros_gz_sim, 'launch', 'gz_sim.launch.py')),
+        launch_arguments={'gz_args': gz_args, 'on_exit_shutdown': 'true'}.items())
 
     robot_state_publisher = Node(
         package='robot_state_publisher',
@@ -20,6 +51,25 @@ def generate_launch_description():
         output='screen',
         parameters=[{'robot_description': robot_description}])
 
-    return LaunchDescription([
+    spawn = Node(
+        package='ros_gz_sim',
+        executable='create',
+        output='screen',
+        arguments=['-name', 'lidar_bot', '-topic', 'robot_description',
+                   '-x', x, '-y', y, '-z', '0.05', '-Y', yaw])
+
+    gz_gui = ExecuteProcess(
+        cmd=['gz', 'sim', '-g', '-v', '3'],
+        output='screen',
+        condition=UnlessCondition(headless),
+        on_exit=[Shutdown(reason='GUI Gazebo ditutup')])
+
+    open_gui_after_spawn = RegisterEventHandler(
+        OnProcessExit(target_action=spawn, on_exit=[gz_gui]))
+
+    return LaunchDescription(declare_args + [
+        gazebo,
         robot_state_publisher,
+        spawn,
+        open_gui_after_spawn,
     ])
