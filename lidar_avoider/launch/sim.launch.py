@@ -3,12 +3,12 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, \
-    RegisterEventHandler, Shutdown, TimerAction
+    RegisterEventHandler, SetEnvironmentVariable, Shutdown, TimerAction
 from launch.conditions import IfCondition, UnlessCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution, \
-    PythonExpression
+from launch.substitutions import Command, LaunchConfiguration, NotEqualsSubstitution, \
+    PathJoinSubstitution, PythonExpression
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
@@ -36,6 +36,9 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'avoider', default_value='true',
             description='Jalankan node obstacle_avoider'),
+        DeclareLaunchArgument(
+            'gz_ip', default_value='',
+            description='Paksa interface gz-transport (mis. 127.0.0.1) jika discovery gagal'),
         DeclareLaunchArgument('x', default_value='0.0'),
         DeclareLaunchArgument('y', default_value='0.0'),
         DeclareLaunchArgument('yaw', default_value='0.0'),
@@ -99,7 +102,12 @@ def generate_launch_description():
         arguments=['-d', PathJoinSubstitution([pkg, 'config', 'view.rviz'])],
         parameters=[{'use_sim_time': True}])
 
+    set_gz_ip = SetEnvironmentVariable(
+        'GZ_IP', LaunchConfiguration('gz_ip'),
+        condition=IfCondition(NotEqualsSubstitution(LaunchConfiguration('gz_ip'), '')))
+
     return LaunchDescription(declare_args + [
+        set_gz_ip,
         gazebo,
         robot_state_publisher,
         spawn,
