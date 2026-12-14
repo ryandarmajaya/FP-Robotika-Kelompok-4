@@ -26,6 +26,7 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
+            'obstacle_avoider = lidar_avoider.obstacle_avoider:main',
         ],
     },
 )
