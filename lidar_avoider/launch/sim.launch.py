@@ -3,8 +3,8 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, \
-    RegisterEventHandler, Shutdown
-from launch.conditions import UnlessCondition
+    RegisterEventHandler, Shutdown, TimerAction
+from launch.conditions import IfCondition, UnlessCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration, PythonExpression
@@ -18,6 +18,7 @@ def generate_launch_description():
 
     world = LaunchConfiguration('world')
     headless = LaunchConfiguration('headless')
+    avoider = LaunchConfiguration('avoider')
     x = LaunchConfiguration('x')
     y = LaunchConfiguration('y')
     yaw = LaunchConfiguration('yaw')
@@ -29,6 +30,9 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'headless', default_value='false',
             description='true = jalankan Gazebo tanpa GUI (server saja)'),
+        DeclareLaunchArgument(
+            'avoider', default_value='true',
+            description='Jalankan node obstacle_avoider'),
         DeclareLaunchArgument('x', default_value='0.0'),
         DeclareLaunchArgument('y', default_value='0.0'),
         DeclareLaunchArgument('yaw', default_value='0.0'),
@@ -76,10 +80,19 @@ def generate_launch_description():
             'use_sim_time': True,
         }])
 
+    avoider_node = Node(
+        package='lidar_avoider',
+        executable='obstacle_avoider',
+        output='screen',
+        condition=IfCondition(avoider),
+        parameters=[os.path.join(pkg, 'config', 'avoider_params.yaml'),
+                    {'use_sim_time': True}])
+
     return LaunchDescription(declare_args + [
         gazebo,
         robot_state_publisher,
         spawn,
         open_gui_after_spawn,
         bridge,
+        TimerAction(period=3.0, actions=[avoider_node]),
     ])

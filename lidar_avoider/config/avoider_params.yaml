@@ -1,0 +1,9 @@
+obstacle_avoider:
+  ros__parameters:
+    linear_speed: 0.3
+    angular_speed: 0.8
+    safe_distance: 0.7
+    critical_distance: 0.3
+    front_angle_deg: 30.0
+    side_angle_deg: 90.0
+    scan_timeout: 1.0
