@@ -7,7 +7,8 @@ from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchD
 from launch.conditions import IfCondition, UnlessCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import Command, LaunchConfiguration, PythonExpression
+from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution, \
+    PythonExpression
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
@@ -18,6 +19,7 @@ def generate_launch_description():
 
     world = LaunchConfiguration('world')
     headless = LaunchConfiguration('headless')
+    rviz = LaunchConfiguration('rviz')
     avoider = LaunchConfiguration('avoider')
     x = LaunchConfiguration('x')
     y = LaunchConfiguration('y')
@@ -30,6 +32,7 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'headless', default_value='false',
             description='true = jalankan Gazebo tanpa GUI (server saja)'),
+        DeclareLaunchArgument('rviz', default_value='false', description='Buka RViz2'),
         DeclareLaunchArgument(
             'avoider', default_value='true',
             description='Jalankan node obstacle_avoider'),
@@ -88,6 +91,14 @@ def generate_launch_description():
         parameters=[os.path.join(pkg, 'config', 'avoider_params.yaml'),
                     {'use_sim_time': True}])
 
+    rviz_node = Node(
+        package='rviz2',
+        executable='rviz2',
+        output='screen',
+        condition=IfCondition(rviz),
+        arguments=['-d', PathJoinSubstitution([pkg, 'config', 'view.rviz'])],
+        parameters=[{'use_sim_time': True}])
+
     return LaunchDescription(declare_args + [
         gazebo,
         robot_state_publisher,
@@ -95,4 +106,5 @@ def generate_launch_description():
         open_gui_after_spawn,
         bridge,
         TimerAction(period=3.0, actions=[avoider_node]),
+        rviz_node,
     ])
