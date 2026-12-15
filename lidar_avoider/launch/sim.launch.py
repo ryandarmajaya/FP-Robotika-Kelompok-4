@@ -68,12 +68,19 @@ def generate_launch_description():
         arguments=['-name', 'lidar_bot', '-topic', 'robot_description',
                    '-x', x, '-y', y, '-z', '0.05', '-Y', yaw])
 
+    wait_for_scan = ExecuteProcess(
+        cmd=['timeout', '30', 'gz', 'topic', '-e', '-t', '/scan', '-n', '1'],
+        output='log',
+        condition=UnlessCondition(headless))
+
     gz_gui = ExecuteProcess(
         cmd=['gz', 'sim', '-g', '-v', '3'],
         output='screen',
         condition=UnlessCondition(headless),
         on_exit=[Shutdown(reason='GUI Gazebo ditutup')])
 
+    wait_scan_after_spawn = RegisterEventHandler(
+        OnProcessExit(target_action=spawn, on_exit=[wait_for_scan]))
     open_gui_after_spawn = RegisterEventHandler(
         OnProcessExit(target_action=spawn, on_exit=[gz_gui]))
 
@@ -111,6 +118,7 @@ def generate_launch_description():
         gazebo,
         robot_state_publisher,
         spawn,
+        wait_scan_after_spawn,
         open_gui_after_spawn,
         bridge,
         TimerAction(period=3.0, actions=[avoider_node]),
