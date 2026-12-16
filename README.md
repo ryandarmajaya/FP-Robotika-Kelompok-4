@@ -61,3 +61,7 @@ ros2 launch lidar_avoider sim.launch.py
 
 ![alt text](assets/image-1.png)
 ![alt text](assets/image-2.png)
+
+# Debug
+
+Jika visualize lidar gazebo tidak menempel pada lidar robot, cukup jalankan launch file sekali lagi di terminal berbeda.
